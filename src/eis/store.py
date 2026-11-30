@@ -51,6 +51,11 @@ class SignalStore:
         """Insert signals not already present (by URL). Returns count inserted."""
         inserted = 0
         for signal in signals:
+            if not signal.article.url:
+                # No URL means no dedup key: every such signal would share
+                # the same "" primary key, so skip them rather than store one
+                # junk row and silently drop the rest.
+                continue
             row = (
                 signal.article.url,
                 signal.article.title,

@@ -53,3 +53,16 @@ def test_creates_parent_directory(tmp_path):
     store = SignalStore(nested)
     assert nested.parent.exists()
     store.close()
+
+
+def test_save_new_skips_signals_without_url(tmp_path):
+    # An article with no URL (e.g. an RSS entry lacking <link>) has no dedup
+    # key; all of them used to collapse onto one empty-string primary key,
+    # so only the first was stored and every later one was silently dropped.
+    store = SignalStore(tmp_path / "test.db")
+    inserted = store.save_new(
+        [_signal("", "First"), _signal("", "Second"), _signal("https://a.com/1")]
+    )
+    assert inserted == 1
+    assert [s.article.url for s in store.recent(limit=10)] == ["https://a.com/1"]
+    store.close()
